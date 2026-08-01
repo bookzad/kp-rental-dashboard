@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>สมุดบัญชีหอพัก</title>
+<title>บ้านแฝดกิ่งเพชร</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
 <style>
 
   :root{
@@ -51,10 +52,11 @@
     padding:0 20px 20px 20px; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:14px;
   }
   .brand .stamp{
-    display:inline-block; width:38px; height:38px; border-radius:11px;
-    background:linear-gradient(135deg, #6366F1, #4338CA); color:#fff; font-weight:700;
-    text-align:center; line-height:38px; font-family:'Noto Sans Thai','Noto Sans',sans-serif; font-size:14px;
+    display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:11px;
+    background:linear-gradient(135deg, #6366F1, #4338CA); color:#fff; font-weight:700; flex-shrink:0;
+    font-family:'Noto Sans Thai','Noto Sans',sans-serif; font-size:14px;
   }
+  .brand .stamp svg{width:20px; height:20px;}
   .brand h1{color:#F7F8FC; font-size:19px; margin-top:10px; letter-spacing:0.3px;}
   .brand p{color:#9CA3B8; font-size:12px; margin:2px 0 0 0;}
   .nav-item{
@@ -109,6 +111,11 @@
   }
   .year-picker .year-label{font-family:'Noto Sans Thai','Noto Sans',sans-serif; font-size:17px; font-weight:700; color:var(--brand-dark); min-width:80px; text-align:center;}
   .section-title{margin:26px 0 12px 0; font-size:15px; color:var(--brand-dark);}
+  .chart-row{display:grid; grid-template-columns:1.1fr 1.6fr; gap:14px; margin-bottom:20px;}
+  .chart-wrap{position:relative; height:230px;}
+  @media (max-width:820px){
+    .chart-row{grid-template-columns:1fr;}
+  }
 
   .sidebar-footer{
     margin-top:auto; padding:14px 20px; border-top:1px solid rgba(255,255,255,0.08);
@@ -238,6 +245,7 @@
     font-family:inherit; cursor:pointer; color:var(--ink-soft);
   }
   .toggle-switch button.active{background:var(--brand); color:#fff;}
+  .toggle-switch[style*="100%"] button{flex:1;}
 
   .tenant-line{font-size:12.5px; color:var(--ink-soft); margin-top:2px; display:flex; align-items:center; gap:5px;}
   .tenant-line svg{width:12px; height:12px;}
@@ -252,7 +260,8 @@
     .brand{border:none; padding:0; margin:0; display:flex; align-items:center; gap:10px;}
     .brand h1{font-size:15px; margin:0;}
     .brand p{display:none;}
-    .brand .stamp{width:30px; height:30px; line-height:30px; font-size:12px; border-radius:9px;}
+    .brand .stamp{width:30px; height:30px; font-size:12px; border-radius:9px;}
+    .brand .stamp svg{width:16px; height:16px;}
     .nav-desktop{display:none;}
     .sidebar-footer{margin-top:0; margin-left:auto; border-top:none; padding:0;}
     .sidebar-footer .info{display:none;}
@@ -275,16 +284,45 @@
     table.responsive td.empty-cell::before{content:none;}
     .page-head{flex-direction:column; align-items:flex-start;}
   }
+
+  /* ---- Loading screen ---- */
+  #loadingScreen{
+    position:fixed; inset:0; z-index:500; background:var(--paper);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .loading-box{display:flex; flex-direction:column; align-items:center; gap:14px;}
+  .loading-box .stamp{width:52px; height:52px; font-size:18px; border-radius:15px;}
+  .loading-box .stamp svg{width:28px; height:28px;}
+  .loading-title{font-size:18px; color:var(--brand-dark);}
+  .loading-spinner{
+    width:28px; height:28px; border-radius:50%;
+    border:3px solid var(--line); border-top-color:var(--brand);
+    animation:loading-rotate 0.8s linear infinite;
+  }
+  .loading-text{font-size:13px; color:var(--ink-soft);}
+  @keyframes loading-rotate{ to{ transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce){
+    .loading-spinner{animation:none;}
+  }
 </style>
 </head>
 <body>
 
+<div id="loadingScreen">
+  <div class="loading-box">
+    <span class="stamp loading-spin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H9a1 1 0 0 0 1-1v-4h4v4a1 1 0 0 0 1 1h2.5a1 1 0 0 0 1-1v-9"/></svg></span>
+    <h1 class="loading-title">บ้านแฝดกิ่งเพชร</h1>
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loadingText">กำลังเชื่อมต่อข้อมูล...</div>
+  </div>
+</div>
+
 <div class="app">
   <div class="sidebar">
     <div class="brand">
-      <span class="stamp">หพ</span>
+      <span class="stamp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H9a1 1 0 0 0 1-1v-4h4v4a1 1 0 0 0 1 1h2.5a1 1 0 0 0 1-1v-9"/></svg></span>
       <div>
-        <h1>สมุดบัญชีหอพัก</h1>
+        <h1>บ้านแฝดกิ่งเพชร</h1>
         <p>ระบบบริหารห้องเช่า</p>
       </div>
     </div>
@@ -488,6 +526,12 @@ function incomeForYear(year){
 function expenseForYear(year){
   return expenses.filter(e=>e.month.startsWith(year+'-')).reduce((s,e)=>s+Number(e.amount||0),0);
 }
+function incomeAllTime(){
+  return payments.filter(p=>p.paid).reduce((s,p)=>s+Number(p.amountPaid||0),0);
+}
+function expenseAllTime(){
+  return expenses.reduce((s,e)=>s+Number(e.amount||0),0);
+}
 
 /* ============ TOAST ============ */
 function showToast(msg){
@@ -571,9 +615,8 @@ function renderLoginScreen(){
     <div style="min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--paper); padding:20px;">
       <div class="modal" style="max-width:360px; width:100%;">
         <div style="text-align:center; margin-bottom:18px;">
-          <span class="stamp" style="display:inline-block;">หพ</span>
-          <h3 style="margin-top:12px; justify-content:center;">เข้าสู่ระบบ</h3>
-          <div class="sub" style="color:var(--ink-soft); font-size:12.5px;">สมุดบัญชีหอพัก</div>
+          <h3 style="margin-top:0; justify-content:center;">เข้าสู่ระบบ</h3>
+          <div class="sub" style="color:var(--ink-soft); font-size:12.5px;">บ้านแฝดกิ่งเพชร</div>
         </div>
         <div class="field">
           <label>ชื่อผู้ใช้</label>
@@ -671,6 +714,8 @@ function openMoreMenu(items){
 
 /* ============ RENDER ROUTER ============ */
 function render(){
+  const loadingScreen = document.getElementById('loadingScreen');
+  if(loadingScreen) loadingScreen.remove();
   if(!currentUser){ renderLoginScreen(); return; }
   const loginRoot = document.getElementById('loginRoot');
   if(loginRoot) loginRoot.remove();
@@ -746,6 +791,17 @@ function renderDashboard(){
         <div class="label">ยอดค้างชำระรวม</div>
         <div class="value">฿${fmtMoney(totalOverdueAmount)}</div>
         <div class="foot">${overdueByRoom.length} ห้องค้างชำระ</div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="panel">
+        <h3>${ICONS.dashboard} สัดส่วนห้องพัก</h3>
+        <div class="chart-wrap"><canvas id="occupancyChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>${ICONS.trend} รายรับ-รายจ่าย 6 เดือนล่าสุด</h3>
+        <div class="chart-wrap"><canvas id="incomeExpenseChart"></canvas></div>
       </div>
     </div>
 
@@ -857,6 +913,75 @@ function openConfirmModal(message, onConfirm, opts){
   document.getElementById('confirmOkBtn').addEventListener('click', async ()=>{
     overlay.remove();
     await onConfirm();
+  });
+}
+
+/* ============ PAYMENT CONFIRMATION MODAL ============ */
+function openPaymentModal(recId){
+  const rec = payments.find(p=>p.id===recId);
+  if(!rec) return;
+  const room = rooms.find(r=>r.id===rec.roomId);
+  const now = new Date();
+  const defaultDate = now.toISOString().slice(0,10);
+  const defaultTime = now.toTimeString().slice(0,5);
+  let selectedMethod = 'transfer';
+
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-overlay" id="paymentModalOverlay">
+      <div class="modal">
+        <h3>บันทึกการชำระเงิน${room?` ห้อง ${escapeHtml(room.number)}`:''}</h3>
+        <div class="field-row">
+          <div class="field">
+            <label>วันที่ชำระ</label>
+            <input id="f_pay_date" type="date" value="${defaultDate}">
+          </div>
+          <div class="field">
+            <label>เวลา</label>
+            <input id="f_pay_time" type="time" value="${defaultTime}">
+          </div>
+        </div>
+        <div class="field">
+          <label>จำนวนเงิน (บาท)</label>
+          <input id="f_pay_amount" type="number" value="${room ? room.rent : (rec.amountPaid || '')}">
+        </div>
+        <div class="field">
+          <label>วิธีชำระ</label>
+          <div class="toggle-switch" id="payMethodToggle" style="width:100%; justify-content:center;">
+            <button type="button" data-method="transfer" class="active">โอนเงิน</button>
+            <button type="button" data-method="cash">เงินสด</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline btn-sm" id="cancelPaymentModal">ยกเลิก</button>
+          <button class="btn btn-primary btn-sm" id="savePaymentModal">บันทึก</button>
+        </div>
+      </div>
+    </div>
+  `;
+  const overlay = document.getElementById('paymentModalOverlay');
+  overlay.querySelectorAll('#payMethodToggle [data-method]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      selectedMethod = btn.getAttribute('data-method');
+      overlay.querySelectorAll('#payMethodToggle [data-method]').forEach(b=>b.classList.toggle('active', b===btn));
+    });
+  });
+  document.getElementById('cancelPaymentModal').addEventListener('click', ()=>overlay.remove());
+  overlay.addEventListener('click', (e)=>{ if(e.target===overlay) overlay.remove(); });
+  document.getElementById('savePaymentModal').addEventListener('click', async ()=>{
+    const date = document.getElementById('f_pay_date').value;
+    const time = document.getElementById('f_pay_time').value;
+    const amount = Number(document.getElementById('f_pay_amount').value) || 0;
+    if(!date){ showToast('กรุณาเลือกวันที่ชำระ'); return; }
+    rec.paid = true;
+    rec.paidDate = date;
+    rec.paidTime = time;
+    rec.amountPaid = amount;
+    rec.paymentMethod = selectedMethod;
+    await savePayments();
+    logActivity('update', `บันทึกชำระค่าเช่า ห้อง ${room?room.number:''} เดือน ${monthLabel(rec.month)} (${selectedMethod==='cash'?'เงินสด':'โอนเงิน'})`);
+    overlay.remove();
+    render();
+    showToast('บันทึกการชำระเงินเรียบร้อย');
   });
 }
 
@@ -1011,15 +1136,16 @@ function renderPaymentsPage(){
       <td data-label="สถานะ">
         ${rec.paid ? `<span class="stamp-badge paid">ชำระแล้ว</span>` : `<span class="stamp-badge due">ค้างชำระ</span>`}
       </td>
-      <td data-label="วันที่ชำระ">${rec.paidDate || '-'}</td>
+      <td data-label="วันที่-เวลาชำระ">${rec.paid ? `${formatThaiDate(rec.paidDate)}${rec.paidTime?` ${rec.paidTime} น.`:''}` : '-'}</td>
+      <td data-label="วิธีชำระ">${rec.paid ? paymentMethodBadge(rec.paymentMethod) : '-'}</td>
       <td data-label="จัดการ">
-        ${can('edit') ? `
-        <button class="btn ${rec.paid?'btn-outline':'btn-primary'} btn-sm" data-toggle-pay="${rec.id}">
-          ${rec.paid ? 'ยกเลิกการชำระ' : 'บันทึกว่าชำระแล้ว'}
-        </button>` : '-'}
+        ${can('edit') ? (rec.paid
+          ? `<button class="btn btn-outline btn-sm" data-undo-pay="${rec.id}">ยกเลิกการชำระ</button>`
+          : `<button class="btn btn-primary btn-sm" data-confirm-pay="${rec.id}">บันทึกว่าชำระแล้ว</button>`
+        ) : '-'}
       </td>
     </tr>`;
-  }).join('') : `<tr><td colspan="6" class="empty-cell"><div class="empty">${ICONS.inbox}<div>ยังไม่มีห้องที่มีผู้เช่าในระบบ</div></div></td></tr>`;
+  }).join('') : `<tr><td colspan="7" class="empty-cell"><div class="empty">${ICONS.inbox}<div>ยังไม่มีห้องที่มีผู้เช่าในระบบ</div></div></td></tr>`;
 
   return `
     <div class="page-head">
@@ -1038,7 +1164,7 @@ function renderPaymentsPage(){
     <div class="panel">
       <div style="overflow-x:auto;">
       <table class="responsive">
-        <thead><tr><th>ห้อง</th><th>ผู้เช่า</th><th>ค่าเช่า</th><th>สถานะ</th><th>วันที่ชำระ</th><th>จัดการ</th></tr></thead>
+        <thead><tr><th>ห้อง</th><th>ผู้เช่า</th><th>ค่าเช่า</th><th>สถานะ</th><th>วันที่-เวลาชำระ</th><th>วิธีชำระ</th><th>จัดการ</th></tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
       </div>
@@ -1253,6 +1379,10 @@ function renderSummaryPage(){
     </div>
   `;
 
+  const allIncome = incomeAllTime();
+  const allExpense = expenseAllTime();
+  const allNet = allIncome - allExpense;
+
   return `
     <div class="page-head">
       <div>
@@ -1260,6 +1390,15 @@ function renderSummaryPage(){
         <div class="sub">ภาพรวมรายรับจากค่าเช่าและรายจ่ายค่าซ่อมแซมบำรุงรักษา</div>
       </div>
       <button class="btn btn-outline" id="exportBtn3">${ICONS.download} ส่งออกเป็น Excel</button>
+    </div>
+
+    <div class="panel" style="background:var(--brand-dark); border:none;">
+      <div style="color:#B7BCCB; font-size:12.5px; margin-bottom:8px;">ยอดเงินสุทธิทั้งหมด (รวมทุกรายการรับ-จ่ายตั้งแต่เริ่มใช้งาน)</div>
+      <div style="font-size:30px; font-weight:700; color:${allNet===0?'#E6E8F0':(allNet>0?'#3DDC97':'#FF8A75')}; font-family:'Noto Sans Thai','Noto Sans',sans-serif;">฿${fmtMoney(allNet)}</div>
+      <div style="display:flex; gap:24px; margin-top:14px; font-size:13px; color:#C7CBDA; flex-wrap:wrap;">
+        <div>รายรับรวมทั้งหมด: <strong style="color:#3DDC97;">฿${fmtMoney(allIncome)}</strong></div>
+        <div>รายจ่ายรวมทั้งหมด: <strong style="color:#FF8A75;">฿${fmtMoney(allExpense)}</strong></div>
+      </div>
     </div>
 
     <div class="toggle-switch">
@@ -1272,6 +1411,12 @@ function renderSummaryPage(){
 }
 
 /* ============ ACTIVITY LOG PAGE ============ */
+function paymentMethodBadge(method){
+  if(method === 'cash') return `<span class="stamp-badge occupied">เงินสด</span>`;
+  if(method === 'transfer') return `<span class="stamp-badge paid">โอนเงิน</span>`;
+  return '-';
+}
+
 function actionBadge(action){
   const map = {
     create: {label:'เพิ่ม', cls:'occupied'},
@@ -1421,8 +1566,75 @@ function openUserModal(existingId){
   });
 }
 
+/* ============ DASHBOARD CHARTS ============ */
+let occupancyChartInstance = null;
+let incomeExpenseChartInstance = null;
+const CHART_FONT = { family: "'Noto Sans Thai','Noto Sans',sans-serif" };
+
+function initDashboardCharts(){
+  if(typeof Chart === 'undefined') return;
+  const activeRooms = rooms.filter(r=>!r.deleted);
+  const occupied = activeRooms.filter(r=>r.occupied).length;
+  const vacant = activeRooms.length - occupied;
+
+  const occCanvas = document.getElementById('occupancyChart');
+  if(occCanvas){
+    if(occupancyChartInstance) occupancyChartInstance.destroy();
+    if(occupied === 0 && vacant === 0){
+      occupancyChartInstance = null;
+    } else {
+      occupancyChartInstance = new Chart(occCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['มีผู้เช่า', 'ห้องว่าง'],
+          datasets: [{ data: [occupied, vacant], backgroundColor: ['#4F46E5', '#E7E9F0'], borderWidth: 0 }],
+        },
+        options: {
+          cutout: '68%',
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: CHART_FONT, color: '#1B1E2B', padding: 14 } } },
+        },
+      });
+    }
+  }
+
+  const months = [];
+  for(let i=5;i>=0;i--){ months.push(shiftMonth(monthKey(new Date()), -i)); }
+  const incomeData = months.map(m=>incomeForMonth(m));
+  const expenseData = months.map(m=>expenseForMonth(m));
+  const labels = months.map(m=>{
+    const [y, mm] = m.split('-').map(Number);
+    return TH_MONTHS_SHORT[mm-1] + ' ' + String((y+543) % 100).padStart(2,'0');
+  });
+
+  const ieCanvas = document.getElementById('incomeExpenseChart');
+  if(ieCanvas){
+    if(incomeExpenseChartInstance) incomeExpenseChartInstance.destroy();
+    incomeExpenseChartInstance = new Chart(ieCanvas, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'รายรับ', data: incomeData, backgroundColor: '#16A472', borderRadius: 6, maxBarThickness: 28 },
+          { label: 'รายจ่าย', data: expenseData, backgroundColor: '#E1493D', borderRadius: 6, maxBarThickness: 28 },
+        ],
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { font: CHART_FONT, color: '#1B1E2B', padding: 14 } } },
+        scales: {
+          x: { ticks: { font: CHART_FONT, color: '#6B7280' }, grid: { display: false } },
+          y: { ticks: { font: CHART_FONT, color: '#6B7280', callback: (v)=>'฿'+Number(v).toLocaleString('th-TH') }, grid: { color: '#E7E9F0' } },
+        },
+      },
+    });
+  }
+}
+
 /* ============ EVENTS PER PAGE ============ */
 function attachPageEvents(){
+  if(currentTab === 'dashboard') initDashboardCharts();
+
   const exportBtn = document.getElementById('exportBtn3');
   if(exportBtn) exportBtn.addEventListener('click', exportToExcel);
 
@@ -1522,24 +1734,27 @@ function attachPageEvents(){
     });
   });
 
-  document.querySelectorAll('[data-toggle-pay]').forEach(btn=>{
+  document.querySelectorAll('[data-confirm-pay]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      if(!can('edit')) return;
+      openPaymentModal(btn.getAttribute('data-confirm-pay'));
+    });
+  });
+  document.querySelectorAll('[data-undo-pay]').forEach(btn=>{
     btn.addEventListener('click', async ()=>{
       if(!can('edit')) return;
-      const id = btn.getAttribute('data-toggle-pay');
+      const id = btn.getAttribute('data-undo-pay');
       const rec = payments.find(p=>p.id===id);
       if(!rec) return;
       const room = rooms.find(r=>r.id===rec.roomId);
-      rec.paid = !rec.paid;
-      if(rec.paid){
-        rec.amountPaid = room ? room.rent : rec.amountPaid;
-        rec.paidDate = new Date().toLocaleDateString('th-TH');
-      } else {
-        rec.paidDate = '';
-      }
+      rec.paid = false;
+      rec.paidDate = '';
+      rec.paidTime = '';
+      rec.paymentMethod = '';
       await savePayments();
-      logActivity(rec.paid ? 'update' : 'update', `${rec.paid?'บันทึกชำระค่าเช่า':'ยกเลิกการชำระ'} ห้อง ${room?room.number:''} เดือน ${monthLabel(rec.month)}`);
+      logActivity('update', `ยกเลิกการชำระ ห้อง ${room?room.number:''} เดือน ${monthLabel(rec.month)}`);
       render();
-      showToast(rec.paid ? 'บันทึกการชำระเงินเรียบร้อย' : 'ยกเลิกการชำระเงินแล้ว');
+      showToast('ยกเลิกการชำระเงินแล้ว');
     });
   });
 
@@ -1575,7 +1790,9 @@ function exportToExcel(){
         'ค่าเช่า': room ? room.rent : '',
         'สถานะ': p.paid ? 'ชำระแล้ว' : 'ค้างชำระ',
         'จำนวนที่ชำระ': p.amountPaid || 0,
-        'วันที่ชำระ': p.paidDate || '',
+        'วันที่ชำระ': p.paidDate ? formatThaiDate(p.paidDate) : '',
+        'เวลาที่ชำระ': p.paidTime || '',
+        'วิธีชำระ': p.paymentMethod === 'cash' ? 'เงินสด' : (p.paymentMethod === 'transfer' ? 'โอนเงิน' : ''),
       };
     });
 
@@ -1644,16 +1861,30 @@ function formatThaiDate(dateStr){
 }
 
 /* ============ INIT ============ */
+const loadingHintTimer = setTimeout(()=>{
+  const t = document.getElementById('loadingText');
+  if(t) t.textContent = 'การเชื่อมต่อ Google Sheets ใช้เวลานานกว่าปกติ กรุณารอสักครู่...';
+}, 6000);
+
 (async function init(){
-  await loadData();
-  await seedDefaultAdmin();
-  await restoreSession();
-  if(migrateRoomMoveInDates()) await saveRooms();
-  if(cleanupInvalidPayments()) await savePayments();
-  ensureMonthRecords(viewMonth);
-  await savePayments();
-  render();
+  try{
+    await loadData();
+    await seedDefaultAdmin();
+    await restoreSession();
+    if(migrateRoomMoveInDates()) await saveRooms();
+    if(cleanupInvalidPayments()) await savePayments();
+    ensureMonthRecords(viewMonth);
+    await savePayments();
+    render();
+  }catch(err){
+    const t = document.getElementById('loadingText');
+    if(t) t.textContent = 'เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณารีเฟรชหน้าเว็บอีกครั้ง';
+    else showToast('เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณารีเฟรชหน้าเว็บ');
+  }finally{
+    clearTimeout(loadingHintTimer);
+  }
 })();
 </script>
 </body>
+
 </html>
