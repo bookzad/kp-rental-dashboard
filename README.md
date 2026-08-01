@@ -17,8 +17,28 @@
 
 **บัญชีเริ่มต้น:** ระบบจะสร้างผู้ใช้ Admin เริ่มต้นให้อัตโนมัติในการเปิดใช้งานครั้งแรก (username: `admin`, password: `admin`) — แนะนำให้เปลี่ยนรหัสผ่านหรือสร้างผู้ใช้ใหม่ทันทีหลังเข้าสู่ระบบครั้งแรก
 
-## การเก็บข้อมูล
-ข้อมูลทั้งหมด (ห้อง, การชำระเงิน, รายจ่าย, ผู้ใช้, ประวัติการทำงาน) ถูกเก็บผ่าน Storage API ที่ผูกกับบัญชีผู้ใช้ในระบบที่รันไฟล์นี้ ไม่ใช่ localStorage ของเบราว์เซอร์ทั่วไป
+## การเก็บข้อมูล (Google Sheets)
+ข้อมูลทั้งหมด (ห้อง, การชำระเงิน, รายจ่าย, ผู้ใช้, ประวัติการทำงาน) เก็บอยู่บน Google Sheet ของคุณเอง ผ่าน Google Apps Script ที่ทำหน้าที่เป็น API เล็กๆ
 
-## รันผ่าน GitHub Pages
-หากต้องการเปิดใช้งานผ่านลิงก์เว็บ สามารถเปิดใช้งาน GitHub Pages ของ repo นี้ได้ที่ Settings → Pages → Branch: `main` → Save แล้วจะได้ลิงก์ในรูปแบบ `https://<username>.github.io/<repo-name>/`
+### วิธีติดตั้ง (ทำครั้งเดียว)
+1. สร้าง Google Sheet ใหม่ที่ [sheets.google.com](https://sheets.google.com) (ชื่ออะไรก็ได้)
+2. เมนู **Extensions > Apps Script**
+3. ลบโค้ดเดิมทั้งหมด แล้ววางโค้ดจากไฟล์ [`google-apps-script-backend.gs`](./google-apps-script-backend.gs) ในโฟลเดอร์นี้ลงไปแทน
+4. กด **Deploy > New deployment**
+   - Select type: **Web app**
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+5. กด **Deploy** แล้วกด Authorize (จะมีหน้าเตือน ให้กด "Advanced" > "Go to project (unsafe)" เพราะเป็นสคริปต์ที่เราเขียนเอง)
+6. คัดลอก **Web app URL** ที่ได้ (ลงท้ายด้วย `/exec`)
+7. เปิดไฟล์ `index.html` หาบรรทัด:
+   ```js
+   const SHEETS_API_URL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+   ```
+   แล้วแทนที่ด้วยลิงก์ที่คัดลอกมา
+8. commit + push ไฟล์ที่แก้แล้วขึ้น GitHub เพื่อให้ Vercel deploy เวอร์ชันใหม่
+
+**หมายเหตุ:**
+- ทุกครั้งที่แก้โค้ดใน Apps Script ต้องกด Deploy > Manage deployments > แก้ไข (ไอคอนดินสอ) > Version: New version > Deploy ใหม่ ไม่งั้นโค้ดเก่าจะยังทำงานอยู่
+- ข้อมูล Login (ว่า browser ไหน login ค้างอยู่) จะเก็บแยกไว้ในเบราว์เซอร์ของแต่ละคน ไม่ได้เก็บบน Google Sheet ส่วนกลาง เพื่อไม่ให้คนอื่นถูก login ตามไปด้วย
+- เพราะเป็น Google Sheet ส่วนกลาง ทุกคนที่เข้าเว็บนี้จะเห็นข้อมูลห้อง/การชำระเงินชุดเดียวกันทั้งหมด (เหมาะกับการใช้งานจริงในทีมเดียวกัน)
+
