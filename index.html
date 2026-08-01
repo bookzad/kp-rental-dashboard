@@ -351,47 +351,74 @@ function shiftMonth(key, delta){
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function fmtMoney(n){ return Number(n||0).toLocaleString('th-TH'); }
 
-/* ============ STORAGE ============ */
+/* ============ STORAGE (Google Sheets backend) ============ */
+/* 1. Deploy the Google Apps Script (see setup guide) as a Web App.
+   2. Paste the deployment URL below between the quotes. */
+const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbwi3wAz3XhGsid6a_BVKEugqKwrPFvEWH4f0GrJbWU8-IfsQXqKYJYkQOS0MSHo30Nurw/exec';
+
+async function storageGet(key){
+  const res = await fetch(`${SHEETS_API_URL}?action=get&key=${encodeURIComponent(key)}`);
+  if(!res.ok) throw new Error('Sheets API get failed: ' + res.status);
+  const data = await res.json();
+  return data.found ? {key, value: data.value} : null;
+}
+async function storageSet(key, value){
+  const res = await fetch(SHEETS_API_URL, {
+    method: 'POST',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'}, // avoids CORS preflight on Apps Script
+    body: JSON.stringify({action:'set', key, value}),
+  });
+  if(!res.ok) throw new Error('Sheets API set failed: ' + res.status);
+}
+async function storageDelete(key){
+  const res = await fetch(SHEETS_API_URL, {
+    method: 'POST',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify({action:'delete', key}),
+  });
+  if(!res.ok) throw new Error('Sheets API delete failed: ' + res.status);
+}
+
 async function loadData(){
   try{
-    const r = await window.storage.get('rooms');
+    const r = await storageGet('rooms');
     rooms = r ? JSON.parse(r.value) : [];
-  }catch(e){ rooms = []; }
+  }catch(e){ rooms = []; showToast('เชื่อมต่อ Google Sheets ไม่สำเร็จ ตรวจสอบ SHEETS_API_URL'); }
   try{
-    const p = await window.storage.get('payments');
+    const p = await storageGet('payments');
     payments = p ? JSON.parse(p.value) : [];
   }catch(e){ payments = []; }
   try{
-    const ex = await window.storage.get('expenses');
+    const ex = await storageGet('expenses');
     expenses = ex ? JSON.parse(ex.value) : [];
   }catch(e){ expenses = []; }
   try{
-    const u = await window.storage.get('users');
+    const u = await storageGet('users');
     users = u ? JSON.parse(u.value) : [];
   }catch(e){ users = []; }
   try{
-    const log = await window.storage.get('activityLog');
+    const log = await storageGet('activityLog');
     activityLog = log ? JSON.parse(log.value) : [];
   }catch(e){ activityLog = []; }
 }
 async function saveRooms(){
-  try{ await window.storage.set('rooms', JSON.stringify(rooms)); }
-  catch(e){ showToast('บันทึกข้อมูลห้องไม่สำเร็จ'); }
+  try{ await storageSet('rooms', JSON.stringify(rooms)); }
+  catch(e){ showToast('บันทึกข้อมูลห้องไม่สำเร็จ (เช็คการเชื่อมต่อ Google Sheets)'); }
 }
 async function savePayments(){
-  try{ await window.storage.set('payments', JSON.stringify(payments)); }
-  catch(e){ showToast('บันทึกข้อมูลการชำระเงินไม่สำเร็จ'); }
+  try{ await storageSet('payments', JSON.stringify(payments)); }
+  catch(e){ showToast('บันทึกข้อมูลการชำระเงินไม่สำเร็จ (เช็คการเชื่อมต่อ Google Sheets)'); }
 }
 async function saveExpenses(){
-  try{ await window.storage.set('expenses', JSON.stringify(expenses)); }
-  catch(e){ showToast('บันทึกข้อมูลรายจ่ายไม่สำเร็จ'); }
+  try{ await storageSet('expenses', JSON.stringify(expenses)); }
+  catch(e){ showToast('บันทึกข้อมูลรายจ่ายไม่สำเร็จ (เช็คการเชื่อมต่อ Google Sheets)'); }
 }
 async function saveUsers(){
-  try{ await window.storage.set('users', JSON.stringify(users)); }
-  catch(e){ showToast('บันทึกข้อมูลผู้ใช้ไม่สำเร็จ'); }
+  try{ await storageSet('users', JSON.stringify(users)); }
+  catch(e){ showToast('บันทึกข้อมูลผู้ใช้ไม่สำเร็จ (เช็คการเชื่อมต่อ Google Sheets)'); }
 }
 async function saveActivityLog(){
-  try{ await window.storage.set('activityLog', JSON.stringify(activityLog)); }
+  try{ await storageSet('activityLog', JSON.stringify(activityLog)); }
   catch(e){ /* silent - logging must never block the app */ }
 }
 
@@ -508,9 +535,9 @@ async function seedDefaultAdmin(){
 }
 async function restoreSession(){
   try{
-    const s = await window.storage.get('sessionUserId');
-    if(s && s.value){
-      const u = users.find(x=>x.id===s.value);
+    const savedId = localStorage.getItem('rm_sessionUserId');
+    if(savedId){
+      const u = users.find(x=>x.id===savedId);
       if(u) currentUser = u;
     }
   }catch(e){ /* no active session */ }
@@ -519,14 +546,14 @@ async function loginUser(username, password){
   const u = users.find(x=>x.username.toLowerCase()===username.trim().toLowerCase() && x.password===password);
   if(!u) return false;
   currentUser = u;
-  try{ await window.storage.set('sessionUserId', u.id); }catch(e){}
+  try{ localStorage.setItem('rm_sessionUserId', u.id); }catch(e){}
   logActivity('login', `เข้าสู่ระบบ (${roleLabel(u.role)})`);
   return true;
 }
 async function logoutUser(){
   logActivity('logout', 'ออกจากระบบ');
   currentUser = null;
-  try{ await window.storage.delete('sessionUserId'); }catch(e){}
+  try{ localStorage.removeItem('rm_sessionUserId'); }catch(e){}
   render();
 }
 
